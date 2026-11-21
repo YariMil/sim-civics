@@ -31,8 +31,8 @@
 .sc-sim__hero {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: max(32px, calc(var(--u) * 80));
+  justify-content: flex-start;
+  gap: max(200px, calc(var(--u) * 80));
 }
 .sc-sim__hero .sc-sim__intro { flex: 1 1 0; }
 .sc-sim__hero-photo {
