@@ -10,6 +10,8 @@ interface Env {
   AI_REFINE?: string;
   OPENAI_API_KEY?: string;
   OPENAI_URL?: string; // only for local testing against a stand-in; defaults to OpenAI
+  // The 64-character key the Simulation Administrator logs in with. Without it, admin login stays off.
+  SIM_ADMIN_KEY?: string;
 }
 
 const MAX_DISTRICT = 15;
@@ -279,6 +281,73 @@ async function currentUser(request: Request, env: Env) {
 async function me(request: Request, env: Env) {
   const user = await currentUser(request, env);
   return json({ user: user ? publicUser(user) : null });
+}
+
+/* ── Simulation Administrator ───────────────────────────────── */
+
+// The administrator has no account: they log in with the SIM_ADMIN_KEY secret and get a short session.
+const ADMIN_COOKIE = '__Host-sc_sim_admin';
+const ADMIN_KEY_LENGTH = 64;
+const ADMIN_SESSION_HOURS = 12;
+const ADMIN_SESSION_MS = ADMIN_SESSION_HOURS * 60 * 60 * 1000;
+
+const adminCookie = (token: string, maxAge: number) =>
+  `${ADMIN_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+
+function readCookie(request: Request, cookieName: string) {
+  const cookies = request.headers.get('Cookie') ?? '';
+  for (const part of cookies.split(';')) {
+    const [name, ...rest] = part.trim().split('=');
+    if (name === cookieName) return rest.join('=');
+  }
+  return null;
+}
+
+// Hashing both sides first makes the comparison fixed-length, so timing can't leak the key.
+async function adminKeyMatches(given: string, expected: string) {
+  const [a, b] = await Promise.all([given, expected].map(async (s) =>
+    new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)))
+  ));
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+async function isSimAdmin(request: Request, env: Env) {
+  if (!env.SIM_ADMIN_KEY) return false;
+  const token = readCookie(request, ADMIN_COOKIE);
+  if (!token) return false;
+  const row = await env.DB.prepare('SELECT 1 FROM sim_admin_sessions WHERE token_hash = ? AND expires_at > ?')
+    .bind(await sha256(token), Date.now())
+    .first();
+  return row !== null;
+}
+
+async function simAdminLogin(body: Record<string, unknown>, env: Env) {
+  const expected = env.SIM_ADMIN_KEY ?? '';
+  if (expected.length !== ADMIN_KEY_LENGTH) return json({ error: 'Simulation login is not set up yet.' }, 503);
+  const key = String(body.key ?? '').trim();
+  const ok = key.length === ADMIN_KEY_LENGTH && (await adminKeyMatches(key, expected));
+  if (!ok) return json({ error: 'That key is not correct.' }, 401);
+
+  const token = toB64(randomBytes(32)).replace(/[+/=]/g, (c) => ({ '+': '-', '/': '_', '=': '' })[c]!);
+  const now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM sim_admin_sessions WHERE expires_at < ?').bind(now),
+    env.DB.prepare('INSERT INTO sim_admin_sessions (token_hash, expires_at) VALUES (?, ?)').bind(
+      await sha256(token),
+      now + ADMIN_SESSION_MS
+    ),
+  ]);
+  return json({ admin: true }, 200, { 'Set-Cookie': adminCookie(token, ADMIN_SESSION_HOURS * 60 * 60) });
+}
+
+async function simAdminLogout(request: Request, env: Env) {
+  const token = readCookie(request, ADMIN_COOKIE);
+  if (token) {
+    await env.DB.prepare('DELETE FROM sim_admin_sessions WHERE token_hash = ?').bind(await sha256(token)).run();
+  }
+  return json({ ok: true }, 200, { 'Set-Cookie': adminCookie('', 0) });
 }
 
 /* ── Council member for the signed-in member's district ────── */
@@ -825,6 +894,7 @@ export default {
       try {
         if (url.pathname === '/api/me') return await me(request, env);
         if (url.pathname === '/api/council-member') return await myCouncilMember(request, env);
+        if (url.pathname === '/api/sim-admin/me') return json({ admin: await isSimAdmin(request, env) });
         return (await ideas(request, url, env)) ?? json({ error: 'Not found' }, 404);
       } catch (err) {
         console.error('Handler error', err instanceof Error ? err.message : 'unknown');
@@ -854,6 +924,7 @@ export default {
 
     // Logging out needs no body or bot check.
     if (url.pathname === '/api/logout') return await logout(request, env);
+    if (url.pathname === '/api/sim-admin/logout') return await simAdminLogout(request, env);
 
     let body: Record<string, unknown>;
     try {
@@ -870,6 +941,16 @@ export default {
       } catch (err) {
         console.error('Handler error', err instanceof Error ? err.name : 'unknown'); // never log the address
         return json({ error: "The address lookup isn't working right now. Please choose your district instead." }, 502);
+      }
+    }
+
+    // The 64-character key can't be guessed, so admin login needs no bot check.
+    if (url.pathname === '/api/sim-admin/login') {
+      try {
+        return await simAdminLogin(body, env);
+      } catch (err) {
+        console.error('Handler error', err instanceof Error ? err.message : 'unknown'); // never log the key
+        return json({ error: 'Something went wrong. Please try again later.' }, 500);
       }
     }
 

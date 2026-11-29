@@ -4,6 +4,7 @@ import SimCivicsTop from './components/SimCivicsTop';
 import SimCivicsBottom from './components/SimCivicsBottom';
 import Home from './pages/Home';
 import Simulation from './pages/Simulation';
+import SimulationAdmin from './pages/SimulationAdmin';
 import Resources from './pages/Resources';
 import ModuleViewer from './pages/ModuleViewer';
 import Contact from './pages/Contact';
@@ -40,6 +41,7 @@ function AppInner() {
       <Routes>
         <Route path="/"                    element={<Home />} />
         <Route path="/simulation"          element={<Simulation />} />
+        <Route path="/simulation/admin"    element={<SimulationAdmin />} />
         <Route path="/resources"           element={<Resources />} />
         <Route path="/resources/:moduleId" element={<ModuleViewer />} />
         <Route path="/contact"             element={<Contact />} />
