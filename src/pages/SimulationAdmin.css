@@ -34,3 +34,9 @@
   cursor: pointer;
 }
 .sc-simadmin__logout:hover { background: #fbe3e3; }
+
+.sc-simadmin__count {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--sc-muted);
+}

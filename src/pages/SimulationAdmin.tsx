@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import '../styles/sim-civics-tokens.css';
 import '../components/SubscribeForm.css';
@@ -16,6 +16,7 @@ export default function SimulationAdmin() {
   const [key, setKey] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const keyInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetch('/api/sim-admin/me')
@@ -27,13 +28,20 @@ export default function SimulationAdmin() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (sending) return;
+    // Read the field directly: some password managers fill it without telling React.
+    const typed = (keyInput.current?.value ?? key).trim();
+    setKey(typed);
+    if (typed.length !== KEY_LENGTH) {
+      setError(`The key must be exactly ${KEY_LENGTH} characters. This one is ${typed.length}.`);
+      return;
+    }
     setSending(true);
     setError('');
     try {
       const res = await fetch('/api/sim-admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key: key.trim() }),
+        body: JSON.stringify({ key: typed }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -95,8 +103,8 @@ export default function SimulationAdmin() {
                   name='password'
                   type='password'
                   required
-                  minLength={KEY_LENGTH}
-                  maxLength={KEY_LENGTH + 8 /* room for stray spaces when pasting */}
+                  ref={keyInput}
+                  aria-describedby={`${uid}-count`}
                   autoComplete='current-password'
                   spellCheck={false}
                   placeholder={`Your ${KEY_LENGTH}-character key`}
@@ -108,7 +116,7 @@ export default function SimulationAdmin() {
               <button
                 type='submit'
                 className='sc-form__submit'
-                disabled={key.trim().length !== KEY_LENGTH || sending}
+                disabled={sending}
               >
                 {sending ? 'Checking…' : 'Log in'}
               </button>
