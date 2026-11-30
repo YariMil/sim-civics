@@ -4,6 +4,7 @@ import '../styles/sim-civics-tokens.css';
 import '../components/SubscribeForm.css';
 import './SignUp.css';
 import './SimulationAdmin.css';
+import SimulationRunner from './simulation-admin/SimulationRunner';
 
 const KEY_LENGTH = 64;
 
@@ -126,18 +127,7 @@ export default function SimulationAdmin() {
           </div>
         )}
 
-        {status === 'signed-in' && (
-          <section className='sc-simadmin'>
-            <p className='sc-simadmin__welcome'>You're logged in as the Simulation Administrator.</p>
-            <div className='sc-simadmin__panel'>
-              <h2>Simulation controls</h2>
-              <p>The simulation will run here once it moves over from Unity.</p>
-            </div>
-            <button type='button' className='sc-simadmin__logout' onClick={logOut}>
-              Log out
-            </button>
-          </section>
-        )}
+        {status === 'signed-in' && <SimulationRunner onLogOut={logOut} />}
       </div>
     </main>
   );
