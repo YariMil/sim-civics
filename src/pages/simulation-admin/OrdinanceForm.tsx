@@ -119,7 +119,7 @@ export default function OrdinanceForm({
 
       <fieldset className='sc-run__effects'>
         <legend>
-          Stat changes (−{MAX_EFFECT} to +{MAX_EFFECT}). Applied only if the ordinance passes.
+          Stat changes (−{MAX_EFFECT} to +{MAX_EFFECT}):
         </legend>
         {STAT_KEYS.map((k) => {
           const v = draft.effects[k];

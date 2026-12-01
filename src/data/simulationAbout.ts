@@ -26,7 +26,7 @@ export interface SimulationPicture {
 }
 
 export interface SimulationStat {
-  key: StatKey;            // which simulation stat this is; don't change
+  key: StatKey | 'approval';            // which simulation stat this is; don't change
   value: string;           // starting number on the 0-100 scale. Once a session is run, the live number from the simulation is shown instead.
   label: string;           // the stat's name, e.g. 'Crime'
   higherIsBetter: boolean; // true: the bar goes red at 0 to green at 100. false (e.g. Crime): green at 0 to red at 100
@@ -84,3 +84,10 @@ export const stats: SimulationStat[] = [
     higherIsBetter: true,
     description: 'The quality of and access to the city\'s schools and learning programs.' }
 ];
+
+// Shown as one big stat, centred under the others. Worked out from the six stats above after each session.
+export const approvalStat: SimulationStat = {
+  key: 'approval', value: '47', label: 'Government Approval',
+  higherIsBetter: true,
+  description: 'How residents feel about the city government, based on all six stats above.',
+};

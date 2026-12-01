@@ -558,6 +558,19 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   gap: 20px;
 }
+.sc-about__stats--approval {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+.sc-about__stats--approval .sc-about__stat {
+  width: min(100%, 560px);
+  padding: 32px;
+  text-align: center;
+}
+.sc-about__stats--approval .sc-about__stat-label { font-size: 26px; }
+.sc-about__stats--approval .sc-about__stat-value { font-size: max(56px, calc(var(--u) * 110)); }
+.sc-about__stats--approval .sc-about__stat-track { height: 14px; }
 .sc-about__stat {
   display: flex;
   flex-direction: column;

@@ -19,8 +19,10 @@ import {
   pictures,
   statsIntro,
   stats,
+  approvalStat,
   latestMeetingPhoto,
   type SimulationPicture,
+  type SimulationStat,
   type StepIcon,
 } from '../data/simulationAbout';
 
@@ -69,6 +71,38 @@ export function statColor(pct: number, higherIsBetter: boolean) {
 
 // "By the Numbers" — shown on the Simulation page right under the overview, above the tabs,
 // so every visitor sees it.
+// One stat card: the live number when there is one, otherwise the value from simulationAbout.ts.
+function StatTile({ stat, live }: { stat: SimulationStat; live: LiveStats | null }) {
+  const liveValue = live?.stats[stat.key];
+  const value = typeof liveValue === 'number' ? String(liveValue) : stat.value;
+  const n = Number.parseFloat(value);
+  const pct = Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
+  return (
+    <div className="sc-about__stat">
+      <dt className="sc-about__stat-label">
+        <Text value={stat.label} fallback="Stat name" />
+      </dt>
+      <dd className="sc-about__stat-value">
+        <Text value={value} fallback="00" />
+      </dd>
+      <dd className="sc-about__stat-track">
+        <div
+          className="sc-about__stat-bar"
+          role="meter"
+          aria-label={stat.label || 'Stat'}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
+          style={{ width: `${pct}%`, background: statColor(pct, stat.higherIsBetter) }}
+        />
+      </dd>
+      <dd className="sc-about__stat-desc">
+        <Text value={stat.description} fallback="What this stat measures." />
+      </dd>
+    </div>
+  );
+}
+
 type LiveStats = { stats: Partial<Record<string, number>>; sessions: number; updatedAt: number | null };
 
 export function SimulationStats() {
@@ -101,36 +135,12 @@ export function SimulationStats() {
       )}
 
       <dl className="sc-about__stats">
-        {stats.map((stat, i) => {
-          const liveValue = live?.stats[stat.key];
-          const value = typeof liveValue === 'number' ? String(liveValue) : stat.value;
-          const n = Number.parseFloat(value);
-          const pct = Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
-          return (
-            <div key={i} className="sc-about__stat">
-              <dt className="sc-about__stat-label">
-                <Text value={stat.label} fallback="Stat name" />
-              </dt>
-              <dd className="sc-about__stat-value">
-                <Text value={value} fallback="00" />
-              </dd>
-              <dd className="sc-about__stat-track">
-                <div
-                  className="sc-about__stat-bar"
-                  role="meter"
-                  aria-label={stat.label || 'Stat'}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={pct}
-                  style={{ width: `${pct}%`, background: statColor(pct, stat.higherIsBetter) }}
-                />
-              </dd>
-              <dd className="sc-about__stat-desc">
-                <Text value={stat.description} fallback="What this stat measures." />
-              </dd>
-            </div>
-          );
-        })}
+        {stats.map((stat, i) => (
+          <StatTile key={i} stat={stat} live={live} />
+        ))}
+      </dl>
+      <dl className="sc-about__stats sc-about__stats--approval">
+        <StatTile stat={approvalStat} live={live} />
       </dl>
     </section>
   );

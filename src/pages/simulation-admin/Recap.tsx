@@ -1,10 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
-import { HIGHER_IS_BETTER, STAT_KEYS, STAT_LABELS } from '../../sim/engine';
+import { HIGHER_IS_BETTER, STAT_KEYS, STAT_LABELS, type Stats } from '../../sim/engine';
 import { statColor } from '../SimulationAbout';
 import { signed, type SessionResult } from './run';
 
-const RECAP_STATS = [...STAT_KEYS, 'approval'] as const;
+// One stat's name, new value, change and bar.
+function StatBody({ k, result, shown }: { k: keyof Stats; result: SessionResult; shown: Stats }) {
+  const before = result.before[k];
+  const after = result.after[k];
+  const delta = after - before;
+  const good = delta !== 0 && delta > 0 === HIGHER_IS_BETTER[k];
+  return (
+    <>
+      <dt className='sc-recap__stat-label'>{STAT_LABELS[k]}</dt>
+      <dd className='sc-recap__stat-value'>
+        <span>{after}</span>
+        <span className={`sc-recap__delta ${delta === 0 ? '' : good ? 'sc-recap__delta--good' : 'sc-recap__delta--bad'}`}>
+          {delta === 0 ? 'no change' : `${signed(delta)} from ${before}`}
+        </span>
+      </dd>
+      <dd className='sc-recap__track'>
+        <div
+          className='sc-recap__bar'
+          role='meter'
+          aria-label={STAT_LABELS[k]}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={after}
+          style={{ width: `${shown[k]}%`, background: statColor(shown[k], HIGHER_IS_BETTER[k]) }}
+        />
+      </dd>
+    </>
+  );
+}
 
 // Post-session recap, made to be shown to the whole room (with a full-screen button for projectors).
 export default function Recap({ result, onNewSession }: { result: SessionResult; onNewSession: () => void }) {
@@ -56,36 +84,14 @@ export default function Recap({ result, onNewSession }: { result: SessionResult;
 
       <h3 className='sc-recap__heading'>City stats</h3>
       <dl className='sc-recap__stats'>
-        {RECAP_STATS.map((k) => {
-          const before = result.before[k];
-          const after = result.after[k];
-          const delta = after - before;
-          const good = delta !== 0 && delta > 0 === HIGHER_IS_BETTER[k];
-          return (
-            <div key={k} className='sc-recap__stat'>
-              <dt className='sc-recap__stat-label'>{STAT_LABELS[k]}</dt>
-              <dd className='sc-recap__stat-value'>
-                <span>{after}</span>
-                <span
-                  className={`sc-recap__delta ${delta === 0 ? '' : good ? 'sc-recap__delta--good' : 'sc-recap__delta--bad'}`}
-                >
-                  {delta === 0 ? 'no change' : `${signed(delta)} from ${before}`}
-                </span>
-              </dd>
-              <dd className='sc-recap__track'>
-                <div
-                  className='sc-recap__bar'
-                  role='meter'
-                  aria-label={STAT_LABELS[k]}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={after}
-                  style={{ width: `${shown[k]}%`, background: statColor(shown[k], HIGHER_IS_BETTER[k]) }}
-                />
-              </dd>
-            </div>
-          );
-        })}
+        {STAT_KEYS.map((k) => (
+          <div key={k} className='sc-recap__stat'>
+            <StatBody k={k} result={result} shown={shown} />
+          </div>
+        ))}
+      </dl>
+      <dl className='sc-recap__stat sc-recap__approval'>
+        <StatBody k='approval' result={result} shown={shown} />
       </dl>
 
       <div className='sc-recap__footer'>
