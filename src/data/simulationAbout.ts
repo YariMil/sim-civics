@@ -8,6 +8,8 @@
 //   '/images/simulation/your-file.jpg'. Always write `alt`: a short description of
 //   the picture for people using screen readers.
 
+import type { StatKey } from '../sim/engine';
+
 // Icons available for the How It Works steps (shown in the step graphic).
 export type StepIcon = 'submit' | 'debate' | 'vote' | 'sign' | 'stats' | 'council';
 
@@ -24,7 +26,8 @@ export interface SimulationPicture {
 }
 
 export interface SimulationStat {
-  value: string;           // the number on the 0-100 scale, e.g. '45'
+  key: StatKey | 'approval';            // which simulation stat this is; don't change
+  value: string;           // starting number on the 0-100 scale. Once a session is run, the live number from the simulation is shown instead.
   label: string;           // the stat's name, e.g. 'Crime'
   higherIsBetter: boolean; // true: the bar goes red at 0 to green at 100. false (e.g. Crime): green at 0 to red at 100
   description: string;     // a short explanation of what the stat measures
@@ -62,22 +65,29 @@ export const pictures: SimulationPicture[] = [
 export const statsIntro = 'Current statistics of the city. All stats are placed on a 0-100 scale. 0 means extremely low or weak depending on the statistic (eg. 0 Economy means a nonfunctioning economy) and 100 means extremely high or strong depending on the statistic (eg. 100 Economy means an extremely robust one). High statistics aren\'t always good; a 100 on crime, for example, means a very unsafe city. Ordinance increase or decrease stats by multiples of 5. Some stats are tied together: a high tax rate, for example, leads to economic downturn over time.';
 
 export const stats: SimulationStat[] = [
-  { value: '25', label: 'Crime',
+  { key: 'crime', value: '25', label: 'Crime',
     higherIsBetter: false,
     description: 'How much crime the city has, from violent crime to theft and vandalism.' },
-  { value: '50', label: 'Ease of Living',
+  { key: 'livability', value: '50', label: 'Ease of Living',
     higherIsBetter: true,
     description: 'How easy daily life is for residents: housing, transit, services and cost of living.' },
-  { value: '50', label: 'Environment',
+  { key: 'environment', value: '50', label: 'Environment',
     higherIsBetter: true,
     description: 'The health of the city\'s air, water, parks and green spaces.' },
-  { value: '45', label: 'Economy',
+  { key: 'economy', value: '45', label: 'Economy',
     higherIsBetter: true,
     description: 'How strong the local economy is: jobs, wages and business activity.' },
-  {value: '60', label: 'Average Tax Rate',
+  { key: 'tax', value: '60', label: 'Average Tax Rate',
     higherIsBetter: false,
     description: 'How heavily residents and businesses are taxed on average. High taxes slow the economy over time.' },
-  {value: '55', label: 'Education',
+  { key: 'education', value: '55', label: 'Education',
     higherIsBetter: true,
     description: 'The quality of and access to the city\'s schools and learning programs.' }
 ];
+
+// Shown as one big stat, centred under the others. Worked out from the six stats above after each session.
+export const approvalStat: SimulationStat = {
+  key: 'approval', value: '47', label: 'Government Approval',
+  higherIsBetter: true,
+  description: 'How residents feel about the city government, based on all six stats above.',
+};
