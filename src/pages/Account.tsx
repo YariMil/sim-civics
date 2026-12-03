@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { KeyRound } from 'lucide-react';
 import { useAuth, type User } from '../auth/AuthContext';
 import DistrictFinder from '../components/DistrictFinder';
 import '../styles/sim-civics-tokens.css';
@@ -73,6 +74,16 @@ export default function Account() {
             <ChangeDistrictForm current={user.district} />
             <ChangeEmailForm />
             <ChangePasswordForm />
+            {user.isAdmin && (
+              <div className='sc-form'>
+                <h2 className='sc-form__title'>Administrator</h2>
+                <p className='sc-field__hint'>Run the Wimbishville simulation. You'll still need the administrator key.</p>
+                <Link to='/simulation/admin' className='sc-account__admin-link'>
+                  <KeyRound size={20} aria-hidden='true' />
+                  Simulation Login
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </div>

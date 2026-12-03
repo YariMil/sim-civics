@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { FileText, Info, KeyRound, Users } from 'lucide-react';
+import { FileText, Info, Users } from 'lucide-react';
 import DocumentCard from '../components/DocumentCard';
 import { documents, uploadedDate, type DocCategory } from '../data/documents';
 import { leadershipPositions, getInitials } from '../data/leadership';
@@ -42,10 +41,6 @@ export default function Simulation() {
                 still ongoing! This page documents all the documents and agendas for the simulation session in the city of Wimbishville. 
                 All materials are published as soon as they become available.
               </p>
-              <Link to="/simulation/admin" className="sc-sim__admin-link">
-                <KeyRound size={20} aria-hidden="true" />
-                Simulation Login
-              </Link>
             </div>
             <LatestMeetingPhoto />
           </div>

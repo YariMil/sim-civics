@@ -274,6 +274,25 @@
   background: #f7f7fa;
 }
 
+/* "Simulation Login" — admins only, at the bottom of the Account page */
+.sc-account__admin-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  border: 2px solid #e55050;
+  border-radius: 6px;
+  background: #fff;
+  color: #e55050;
+  font: 700 15px var(--sc-font-body);
+  text-decoration: none;
+}
+
+.sc-account__admin-link:hover {
+  background: #fbe3e3;
+}
+
 .sc-switch input[type='checkbox']:disabled {
   opacity: 0.6;
   cursor: wait;

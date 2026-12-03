@@ -36,25 +36,6 @@
 }
 .sc-sim__hero .sc-sim__intro { flex: 1 1 0; }
 
-/* "Simulation Login" — Sim-Civics red, bold, on a white chip so it reads on the blue */
-.sc-sim__admin-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 28px;
-  padding: 12px 24px;
-  background: #fff;
-  border: 2px solid #e55050;
-  border-radius: 8px;
-  color: #e55050;
-  font-family: inherit;
-  font-weight: 700;
-  font-size: max(18px, calc(var(--u) * 30));
-  letter-spacing: -0.02em;
-  text-decoration: none;
-}
-.sc-sim__admin-link:hover { background: #fbe3e3; }
-.sc-sim__admin-link:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .sc-sim__hero-photo {
   flex: 0 1 min(44%, 500px);
   margin: 0;

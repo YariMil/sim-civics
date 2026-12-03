@@ -8,6 +8,7 @@ export type User = {
   affiliated: 'yes' | 'no' | 'unspecified';
   organization: string;
   discoverable: boolean;
+  isAdmin: boolean; // internal flag, set only in the database: shows the Simulation Login button on the Account page
 };
 
 type AuthState = {

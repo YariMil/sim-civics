@@ -218,6 +218,7 @@ type UserRow = {
   affiliated: string;
   organization: string;
   discoverable: number;
+  is_admin: number;
 };
 
 // What the browser is allowed to see about the signed-in user.
@@ -228,6 +229,7 @@ const publicUser = (u: UserRow) => ({
   affiliated: u.affiliated,
   organization: u.organization,
   discoverable: u.discoverable === 1,
+  isAdmin: u.is_admin === 1,
 });
 
 const MAX_NAME = 80;
