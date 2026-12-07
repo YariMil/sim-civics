@@ -22,6 +22,9 @@ interface Env {
   OPENAI_URL?: string; // only for local testing against a stand-in; defaults to OpenAI
   // The 64-character key the Simulation Administrator logs in with. Without it, admin login stays off.
   SIM_ADMIN_KEY?: string;
+  // Secret mixed into every new password hash (see hashPassword). Without it, hashes are made unpeppered.
+  // Never change or lose it once set: every peppered password would stop working.
+  PASSWORD_PEPPER?: string;
 }
 
 const MAX_DISTRICT = 15;
@@ -148,8 +151,8 @@ const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 
-async function pbkdf2(password: string, salt: Uint8Array, iterations: number) {
-  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+async function pbkdf2(secret: Uint8Array, salt: Uint8Array, iterations: number) {
+  const key = await crypto.subtle.importKey('raw', secret, 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits(
     { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
     key,
@@ -158,17 +161,37 @@ async function pbkdf2(password: string, salt: Uint8Array, iterations: number) {
   return new Uint8Array(bits);
 }
 
-async function hashPassword(password: string) {
+/* Stored hashes look like "<scheme>$<iterations>$<salt>$<hash>" (base64). Two schemes:
+     pbkdf2         PBKDF2 of the password itself (accounts made before the pepper).
+     pbkdf2-pepper  PBKDF2 of HMAC-SHA256(PASSWORD_PEPPER, password). The pepper is a Worker secret
+                    that never touches the database, so a copy of the database alone isn't enough
+                    to start guessing passwords. Old hashes are upgraded when their owner logs in. */
+const PLAIN_SCHEME = 'pbkdf2';
+const PEPPER_SCHEME = 'pbkdf2-pepper';
+
+// The bytes PBKDF2 runs on for a scheme, or null if that scheme needs a pepper this Worker doesn't have.
+async function passwordInput(password: string, scheme: string, pepper: string | undefined) {
+  if (scheme === PLAIN_SCHEME) return enc.encode(password);
+  if (scheme !== PEPPER_SCHEME || !pepper) return null;
+  const key = await crypto.subtle.importKey('raw', enc.encode(pepper), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(password)));
+}
+
+const currentScheme = (pepper: string | undefined) => (pepper ? PEPPER_SCHEME : PLAIN_SCHEME);
+
+async function hashPassword(password: string, pepper: string | undefined) {
+  const scheme = currentScheme(pepper);
   const salt = randomBytes(16);
-  const hash = await pbkdf2(password, salt, PBKDF2_ITERATIONS);
-  return `pbkdf2$${PBKDF2_ITERATIONS}$${toB64(salt)}$${toB64(hash)}`;
+  const hash = await pbkdf2((await passwordInput(password, scheme, pepper))!, salt, PBKDF2_ITERATIONS);
+  return `${scheme}$${PBKDF2_ITERATIONS}$${toB64(salt)}$${toB64(hash)}`;
 }
 
 // Compares in constant time so response timing doesn't leak how much of the hash matched.
-async function verifyPassword(password: string, stored: string) {
+async function verifyPassword(password: string, stored: string, pepper: string | undefined) {
   const [scheme, iter, salt, expected] = stored.split('$');
-  if (scheme !== 'pbkdf2') return false;
-  const actual = await pbkdf2(password, fromB64(salt), Number(iter));
+  const input = await passwordInput(password, scheme, pepper);
+  if (!input) return false;
+  const actual = await pbkdf2(input, fromB64(salt), Number(iter));
   const want = fromB64(expected);
   if (actual.length !== want.length) return false;
   let diff = 0;
@@ -176,8 +199,13 @@ async function verifyPassword(password: string, stored: string) {
   return diff === 0;
 }
 
+// True when a stored hash is older than what hashPassword makes now, so it should be replaced.
+const needsRehash = (stored: string, pepper: string | undefined) =>
+  !stored.startsWith(`${currentScheme(pepper)}$${PBKDF2_ITERATIONS}$`);
+
 // Used when the email doesn't exist, so a failed login takes the same time either way.
-const DUMMY_HASH = `pbkdf2$${PBKDF2_ITERATIONS}$${toB64(new Uint8Array(16))}$${toB64(new Uint8Array(32))}`;
+const dummyHash = (pepper: string | undefined) =>
+  `${currentScheme(pepper)}$${PBKDF2_ITERATIONS}$${toB64(new Uint8Array(16))}$${toB64(new Uint8Array(32))}`;
 
 async function sha256(s: string) {
   return toB64(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s))));
@@ -251,7 +279,7 @@ async function signup(body: Record<string, unknown>, env: Env) {
      ON CONFLICT (email) DO NOTHING
      RETURNING *`
   )
-    .bind(name, p.email, await hashPassword(password), p.district, p.affiliated, p.organization, discoverable, Date.now())
+    .bind(name, p.email, await hashPassword(password, env.PASSWORD_PEPPER), p.district, p.affiliated, p.organization, discoverable, Date.now())
     .first<UserRow>();
   if (!user) {
     return json({ error: 'An account with this email already exists. Try logging in!' }, 409);
@@ -268,8 +296,15 @@ async function login(body: Record<string, unknown>, env: Env) {
   const email = clean(body.email, 254).toLowerCase();
   const password = String(body.password ?? '').slice(0, MAX_PASSWORD);
   const user = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first<UserRow>();
-  const ok = await verifyPassword(password, user?.password_hash ?? DUMMY_HASH);
+  const pepper = env.PASSWORD_PEPPER;
+  const ok = await verifyPassword(password, user?.password_hash ?? dummyHash(pepper), pepper);
   if (!user || !ok) return json({ error: 'Incorrect email or password.' }, 401);
+  // Logging in is the only time the plain password is available, so upgrade an old hash now.
+  if (needsRehash(user.password_hash, pepper)) {
+    await env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+      .bind(await hashPassword(password, pepper), user.id)
+      .run();
+  }
   return json({ user: publicUser(user) }, 200, { 'Set-Cookie': await startSession(user.id, env) });
 }
 
@@ -463,13 +498,52 @@ async function updateDiscoverable(user: UserRow, body: Record<string, unknown>, 
   return json({ user: publicUser(updated!) });
 }
 
-// Changing the email or password needs the current password, so a borrowed session isn't enough.
+/* Changing the email or password needs the current password, so a borrowed session isn't enough.
+   That check gets its own per-account limit: the Cloudflare rate limit rule only counts requests
+   per IP address (10 per 10 seconds), which still allows thousands of guesses an hour. */
+const MAX_PASSWORD_ATTEMPTS = 5;
+const PASSWORD_LOCK_MINUTES = 15;
+const PASSWORD_LOCK_MS = PASSWORD_LOCK_MINUTES * 60 * 1000;
+
+// Records one current-password attempt, unless the account already has MAX_PASSWORD_ATTEMPTS in
+// the last PASSWORD_LOCK_MINUTES. Counting before checking, in one statement, means parallel
+// requests can't all slip under the limit. Returns false when the account is locked for now.
+async function takePasswordAttempt(userId: number, env: Env) {
+  const now = Date.now();
+  const [, insert] = await env.DB.batch([
+    env.DB.prepare('DELETE FROM password_attempts WHERE user_id = ? AND created_at <= ?').bind(userId, now - PASSWORD_LOCK_MS),
+    env.DB.prepare(
+      `INSERT INTO password_attempts (user_id, created_at)
+       SELECT ?, ?
+       WHERE (SELECT COUNT(*) FROM password_attempts WHERE user_id = ?) < ?
+       RETURNING id`
+    ).bind(userId, now, userId, MAX_PASSWORD_ATTEMPTS),
+  ]);
+  return insert.results.length > 0;
+}
+
+// Checks the current password for an account change. Returns the error response to send,
+// or null when the password is right (which also clears the account's earlier attempts).
+async function checkCurrentPassword(user: UserRow, password: unknown, env: Env) {
+  if (!(await takePasswordAttempt(user.id, env))) {
+    return json(
+      { error: `Too many incorrect passwords. Please wait ${PASSWORD_LOCK_MINUTES} minutes and try again.` },
+      429
+    );
+  }
+  const given = String(password ?? '').slice(0, MAX_PASSWORD);
+  if (!(await verifyPassword(given, user.password_hash, env.PASSWORD_PEPPER))) {
+    return json({ error: 'Your current password is incorrect.' }, 401);
+  }
+  await env.DB.prepare('DELETE FROM password_attempts WHERE user_id = ?').bind(user.id).run();
+  return null;
+}
+
 async function changeEmail(user: UserRow, body: Record<string, unknown>, env: Env) {
   const email = clean(body.email, 254).toLowerCase();
   if (!EMAIL_RE.test(email)) return json({ error: 'Please enter a valid email address.' }, 400);
-  if (!(await verifyPassword(String(body.password ?? '').slice(0, MAX_PASSWORD), user.password_hash))) {
-    return json({ error: 'Your current password is incorrect.' }, 401);
-  }
+  const denied = await checkCurrentPassword(user, body.password, env);
+  if (denied) return denied;
   if (email === user.email) return json({ user: publicUser(user) });
 
   const updated = await env.DB.prepare(
@@ -484,18 +558,17 @@ async function changeEmail(user: UserRow, body: Record<string, unknown>, env: En
 }
 
 async function changePassword(user: UserRow, body: Record<string, unknown>, env: Env) {
-  const current = String(body.currentPassword ?? '').slice(0, MAX_PASSWORD);
   const next = String(body.newPassword ?? '');
   if (next.length < MIN_PASSWORD || next.length > MAX_PASSWORD) {
     return json({ error: `Password must be ${MIN_PASSWORD} to ${MAX_PASSWORD} characters.` }, 400);
   }
-  if (!(await verifyPassword(current, user.password_hash))) {
-    return json({ error: 'Your current password is incorrect.' }, 401);
-  }
+  const denied = await checkCurrentPassword(user, body.currentPassword, env);
+  if (denied) return denied;
 
   // Sign out every other device, then give this browser a fresh session.
+  const hash = await hashPassword(next, env.PASSWORD_PEPPER);
   await env.DB.batch([
-    env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(await hashPassword(next), user.id),
+    env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(hash, user.id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
   ]);
   return json({ user: publicUser(user) }, 200, { 'Set-Cookie': await startSession(user.id, env) });
