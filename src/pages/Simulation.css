@@ -231,6 +231,12 @@
   font-weight: 700;
   font-size: 18px;
 }
+.sc-leader__photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
 .sc-leader--alt .sc-leader__avatar {
   background: var(--sc-red-tint);
   color: #8f2a2a;

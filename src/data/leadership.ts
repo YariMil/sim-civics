@@ -9,6 +9,7 @@ export interface LeadershipPosition {
   description: string;
   assignee: string | null;   // participant name, or null if unassigned
   initials?: string;         // auto-derived if null
+  photo?: string;            // square headshot in public/images/leadership/; initials show without one
   committee?: string;        // relevant committee(s) if applicable
   order: number;             // sort order on the page
 }
@@ -20,6 +21,7 @@ export const leadershipPositions: LeadershipPosition[] = [
     subtitle: 'Executive Office',
     description: 'Chief executive of the city. Sets policy priorities, proposes the annual budget, and signs or vetoes council ordinances.',
     assignee: 'Hal Craig',
+    photo: '/images/leadership/hal-craig.jpg',
     order: 1,
   },
   {
@@ -28,6 +30,7 @@ export const leadershipPositions: LeadershipPosition[] = [
     subtitle: 'Council Presiding Officer',
     description: 'Presides over full council sessions, sets the meeting agenda, and breaks tie votes. Elected by council members.',
     assignee: 'Yari Milakin',
+    photo: '/images/leadership/yari-milakin.jpg',
     order: 3,
   },
   {
@@ -36,6 +39,7 @@ export const leadershipPositions: LeadershipPosition[] = [
     subtitle: 'Council Leadership',
     description: 'Acts in the Mayor\'s absence. Assists Speaker of the Council with scheduling. Elected by council members',
     assignee: 'Quinn Harris',
+    photo: '/images/leadership/quinn-harris.jpg',
     order: 2,
   },
   {
@@ -44,6 +48,7 @@ export const leadershipPositions: LeadershipPosition[] = [
     subtitle: 'Council Officer',
     description: 'Maintains decorum in the Council. Enforces Council procedure and serves as the main enforcement authority in the City Council',
     assignee: 'Zev Craig',
+    photo: '/images/leadership/zev-craig.jpg',
     order: 4,
   },
 ];

@@ -3,6 +3,7 @@ import { FileText, Info, Users } from 'lucide-react';
 import DocumentCard from '../components/DocumentCard';
 import { documents, uploadedDate, type DocCategory } from '../data/documents';
 import { leadershipPositions, getInitials } from '../data/leadership';
+import { LEADERSHIP_PHOTOS_ENABLED } from '../config/features';
 import SimulationAbout, { LatestMeetingPhoto, SimulationStats } from './SimulationAbout';
 import './Simulation.css';
 
@@ -126,7 +127,11 @@ export default function Simulation() {
                     className={`sc-leader ${i % 2 ? 'sc-leader--alt' : ''} ${!pos.assignee ? 'sc-leader--vacant' : ''}`}
                   >
                     <div className="sc-leader__avatar" aria-hidden="true">
-                      {getInitials(pos)}
+                      {LEADERSHIP_PHOTOS_ENABLED && pos.photo && pos.assignee ? (
+                        <img className="sc-leader__photo" src={pos.photo} alt="" width={56} height={56} loading="lazy" />
+                      ) : (
+                        getInitials(pos)
+                      )}
                     </div>
                     <div className="sc-leader__body">
                       <p className="sc-leader__role">{pos.title}</p>
