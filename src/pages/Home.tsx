@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import HomeStory from '../components/home-story/HomeStory';
 import './Home.css';
 
 /*
@@ -181,6 +182,8 @@ export default function Home() {
 
         </div>
       </section>
+
+      <HomeStory />
     </main>
   );
 }

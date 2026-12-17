@@ -1,0 +1,107 @@
+/* Scene 4 — why Sim-Civics (StudyScene.tsx). White scene; coordinates inside the 1238 × 680 box. */
+
+.sc-study__left {
+  position: absolute;
+  top: 150px;
+  left: 0;
+  width: 605px;
+}
+.sc-study__right {
+  position: absolute;
+  top: 150px;
+  left: 660px;
+  width: 573px;
+}
+
+/* Small uppercase labels: 12px text, so the darker coral for contrast */
+.sc-study__label {
+  margin: 0;
+  font: 600 12px/16px var(--sc-font-body);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--sc-red-text);
+}
+.sc-study__label--parallels { margin-top: 14px; }
+.sc-study__label--other { margin-top: 14px; }
+
+/* Hero card */
+.sc-study__hero {
+  box-sizing: border-box;
+  min-height: 245px;
+  padding: 18px 28px;
+  background: var(--sc-blue);
+  color: #fff;
+}
+.sc-study__hero-label {
+  margin: 0;
+  font: 600 12px/16px var(--sc-font-body);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+.sc-study__hero-value {
+  margin: 0;
+  font: 700 80px/1 var(--sc-font-display);
+  letter-spacing: -1.6px;
+  font-variant-numeric: tabular-nums;
+}
+.sc-study__hero-text {
+  margin: 12px 0 0;
+  font: 400 16px/24px var(--sc-font-body);
+}
+.sc-study__weeks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 6px;
+  margin-top: 12px;
+  font: 400 13px/16px var(--sc-font-body);
+}
+.sc-study__squares { display: flex; gap: 6px; }
+.sc-study__square {
+  width: 14px;
+  height: 14px;
+  background: #fff;
+}
+
+/* Chips: three 195px cards, 10px apart */
+.sc-study__chips {
+  display: grid;
+  grid-template-columns: repeat(3, 195px);
+  column-gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sc-study__chip {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 9px 12px 10px;
+  background: var(--sc-surface);
+  border: 2px solid var(--sc-red);
+}
+.sc-study__chip-tag { font: 700 16px/20px var(--sc-font-display); color: var(--sc-red-text); }
+.sc-study__chip-name { font: 600 13px/18px var(--sc-font-body); color: var(--sc-blue); }
+.sc-study__chip-text { font: 400 12px/16px var(--sc-font-body); color: var(--sc-text); }
+
+/* Right column: finding, fine print, other evidence */
+.sc-study__fine {
+  margin: 14px 0 0;
+  font: 400 14px/20px var(--sc-font-body);
+  color: var(--sc-text);
+}
+.sc-study__fine strong { font-weight: 600; }
+
+/* ═════════ One column below 1300px ═════════ */
+@media (max-width: 1299px) {
+  .sc-study__left,
+  .sc-study__right { position: static; width: auto; max-width: 605px; }
+  .sc-study__right { margin-top: 32px; }
+}
+
+@media (max-width: 899px) {
+  .sc-study__hero-value { font-size: 64px; }
+  .sc-study__chips { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
+}

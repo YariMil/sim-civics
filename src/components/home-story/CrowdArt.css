@@ -1,0 +1,41 @@
+/* Crowd drawing for scenes 1a–1c and 3 (CrowdArt.tsx). White on the blue scenes. */
+
+.sc-crowd {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: #fff;
+  overflow: visible;
+}
+
+/* Solid and outline shapes cross-fade; --delay comes from the person's turn */
+.sc-crowd__solid,
+.sc-crowd__outline {
+  transition: opacity 600ms var(--sc-ease);
+  transition-delay: var(--delay, 0ms);
+}
+.sc-crowd__solid { fill: currentColor; opacity: 1; }
+.sc-crowd__outline {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.8;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  opacity: 0;
+}
+.sc-crowd__outline * { vector-effect: non-scaling-stroke; }
+.sc-crowd__person.is-out .sc-crowd__solid { opacity: 0; }
+.sc-crowd__person.is-out .sc-crowd__outline { opacity: 1; }
+
+/* Scene 1a walk-in: up from below the spot, with a small 3px bob on the way */
+.sc-crowd__walker {
+  animation: sc-crowd-walk var(--dur, 1100ms) var(--sc-ease-out) var(--delay, 0ms) both;
+}
+@keyframes sc-crowd-walk {
+  0%   { opacity: 0; transform: translateY(var(--walk-from)); }
+  20%  { opacity: 1; transform: translateY(calc(var(--walk-from) * 0.8 - 3px)); }
+  40%  { transform: translateY(calc(var(--walk-from) * 0.6)); }
+  60%  { transform: translateY(calc(var(--walk-from) * 0.4 - 3px)); }
+  80%  { transform: translateY(calc(var(--walk-from) * 0.2)); }
+  100% { opacity: 1; transform: translateY(0); }
+}

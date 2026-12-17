@@ -1,0 +1,116 @@
+/* Scene 2 — knowledge gap (KnowledgeScene.tsx). White scene; coordinates inside the 1238 × 680 box. */
+
+.sc-know__grids {
+  position: absolute;
+  top: 200px;
+  left: 0;
+  width: 1238px;
+}
+.sc-know__grid {
+  position: absolute;
+  top: 0;
+  width: 274px;
+  height: 260px;
+}
+.sc-know__grid--a { left: 193px; }
+.sc-know__grid--b { left: 740px; }
+
+.sc-know__pct {
+  margin: 0;
+  font: 700 56px/1.2 var(--sc-font-display);
+  font-variant-numeric: tabular-nums;
+}
+.sc-know__grid--a .sc-know__pct { color: var(--sc-blue); }
+.sc-know__grid--b .sc-know__pct { color: var(--sc-red); }   /* 56px: large text, 3:1 is enough */
+
+.sc-know__label {
+  margin: 4px 0 0;
+  font: 600 15px/20px var(--sc-font-body);
+  color: var(--sc-text);
+}
+
+/* Dots start 118px below the grid top */
+.sc-know__dots {
+  position: absolute;
+  top: 118px;
+  left: -1px;
+  display: block;
+  width: 276px;
+  height: auto;
+  overflow: visible;
+}
+.sc-know__dot {
+  fill: none;
+  stroke: var(--sc-text);
+  stroke-opacity: 0.5;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.sc-know__dot.is-filled { stroke: none; }
+.sc-know__grid--a .sc-know__dot.is-filled { fill: var(--sc-blue); }
+.sc-know__grid--b .sc-know__dot.is-filled { fill: var(--sc-red); }
+
+.sc-know__vs {
+  position: absolute;
+  top: 205px;   /* y = 405 in the box */
+  left: 601px;
+  margin: 0;
+  font: 400 26px/1.2 var(--sc-font-display);
+  color: var(--sc-text);
+}
+
+/* Legend at (0, 556) */
+.sc-know__legend {
+  position: absolute;
+  top: 556px;
+  left: 0;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 400 13px/16px var(--sc-font-body);
+  color: var(--sc-text);
+}
+.sc-know__legend li { display: flex; align-items: center; gap: 8px; }
+.sc-know__key {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.sc-know__key--filled { background: var(--sc-text); }
+.sc-know__key--rest { border: 1.5px dashed rgba(58, 58, 58, 0.5); }
+
+/* ═════════ One column below 1300px ═════════ */
+@media (max-width: 1299px) {
+  .sc-know__grids {
+    position: static;
+    width: auto;
+    display: flex;
+    align-items: center;
+    gap: 40px;
+  }
+  .sc-know__grid { position: static; height: auto; }
+  .sc-know__dots { position: static; margin-top: 16px; width: 100%; max-width: 276px; }
+  .sc-know__vs { position: static; }
+  .sc-know__legend { position: static; margin-top: 24px; flex-wrap: wrap; }
+}
+
+@media (max-width: 899px) {
+  .sc-know__grids { flex-direction: column; align-items: flex-start; gap: 32px; }
+  .sc-know__grid { width: 100%; max-width: 274px; }
+  .sc-know__pct { font-size: 44px; }
+  /* "vs." stays for screen readers but is hidden visually */
+  .sc-know__vs {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
