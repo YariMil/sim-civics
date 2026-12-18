@@ -36,11 +36,11 @@
   position: relative;
   box-sizing: border-box;
   width: 1238px;
-  height: 680px;
+  height: 744px;   /* 680 Figma frame + 64px for the control bar */
   margin-left: max(calc((100vw - 1440px) / 2 + 95px), min(95px, calc((100vw - 1238px) / 2)));
 }
 
-/* ───────── Chrome: pill, title, rule, controls ───────── */
+/* ───────── Chrome: pill, title, rule, control bar ───────── */
 
 .sc-story__pill {
   position: absolute;
@@ -93,48 +93,76 @@
 .sc-story__xfade-sizer { visibility: hidden; }
 .sc-story__xfade-out { animation: sc-story-out 350ms var(--sc-ease) both; }
 
-/* Controls sit left of the dots; the last dot's circle lines up with the right edge */
-.sc-story__controls {
+/* Labelled control bar under the rule (y = 150): parts left, Previous / Pause / Next right.
+   Scene content sits BAR_SPACE (64px) lower than in the Figma frames to make room. */
+.sc-story__bar {
   position: absolute;
-  top: 33px;
-  right: -7px;
+  top: 150px;
+  left: 0;
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  width: 1238px;
 }
-.sc-story__btn {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--story-accent);
-  cursor: pointer;
-  transition: color 600ms var(--sc-ease);
+.sc-story__parts,
+.sc-story__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.sc-story__dots { display: flex; margin-left: 4px; }
-/* 24 × 44 hit area each (the dots draw at 10px); see the note in the final message */
-.sc-story__dot {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-.sc-story__dot::before {
-  content: '';
+
+/* One button style for parts and nav: outlined, filled when active or primary.
+   On blue scenes: white outline / white fill with blue text. On white scenes: blue. */
+.sc-story__ctl {
+  --ctl-fg: #fff;
+  --ctl-on-fill: var(--sc-blue);
   box-sizing: border-box;
-  width: 10px;
-  height: 10px;
-  border: 1.5px solid var(--story-accent);
-  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--ctl-fg);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ctl-fg);
+  font: 600 15px/1 var(--sc-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 200ms var(--sc-ease), color 200ms var(--sc-ease), border-color 600ms var(--sc-ease);
 }
-.sc-story__dot[aria-current='step']::before { background: var(--story-accent); }
+.sc-story[data-theme='white'] .sc-story__ctl {
+  --ctl-fg: var(--sc-blue);
+  --ctl-on-fill: #fff;
+}
+.sc-story__ctl:hover { background: rgba(255, 255, 255, 0.16); }
+.sc-story[data-theme='white'] .sc-story__ctl:hover { background: rgba(0, 74, 173, 0.08); }
+.sc-story__ctl--primary,
+.sc-story__part[aria-current='step'],
+.sc-story__ctl--primary:hover,
+.sc-story[data-theme='white'] .sc-story__ctl--primary:hover,
+.sc-story[data-theme='white'] .sc-story__part[aria-current='step'] {
+  background: var(--ctl-fg);
+  color: var(--ctl-on-fill);
+}
+.sc-story__part-num {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ctl-fg);
+  color: var(--ctl-on-fill);
+  font-size: 12px;
+}
+/* Active part: the colours swap, so the disc stays visible on the filled button */
+.sc-story__part[aria-current='step'] .sc-story__part-num {
+  background: var(--ctl-on-fill);
+  color: var(--ctl-fg);
+}
 
 .sc-story button:focus-visible {
   outline: 2px solid var(--story-focus);
@@ -145,7 +173,7 @@
 
 .sc-story__slots {
   position: absolute;
-  inset: 0;
+  inset: 64px 0 0;   /* scene coordinates stay as in Figma, just 64px lower */
   display: grid;
 }
 .sc-story__slot {
@@ -337,7 +365,7 @@
   .sc-story__pill,
   .sc-story__title,
   .sc-story__rule,
-  .sc-story__controls,
+  .sc-story__bar,
   .sc-story__slots,
   .sc-story__art,
   .sc-story__crowd .sc-story__side,
@@ -346,9 +374,9 @@
 
   .sc-story__title { margin-top: 14px; font-size: 32px; line-height: 40px; }
   .sc-story__rule { width: auto; margin-top: 16px; }
-  .sc-story__controls { margin: 8px 0 0 -10px; }
+  .sc-story__bar { width: auto; margin-top: 16px; }
 
-  .sc-story__slots { margin-top: 8px; }
+  .sc-story__slots { margin-top: 24px; }
   .sc-story__art { width: 100%; max-width: 605px; }
   .sc-story__crowd .sc-story__side,
   .sc-story__crowd--solution .sc-story__side {

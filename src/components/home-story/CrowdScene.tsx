@@ -20,13 +20,13 @@ interface CrowdSceneProps extends SceneBodyProps {
 const PART1_ROW_DELAYS = [2800, 400, 400];
 const SOLUTION_ROW_DELAYS = [1200, 1500, 1800];
 
-export default function CrowdScene({ scene, active, running, reduced }: CrowdSceneProps) {
+export default function CrowdScene({ scene, active, running, still }: CrowdSceneProps) {
   const isSolution = scene.id === '3';
   const [mountedAt] = useState(scene.id);   // the scene this instance first showed
   const target = isSolution ? 0 : MISSING_BY_SCENE[scene.id] ?? 0;
   const initial = isSolution ? MISSING_BY_SCENE['3'] ?? 0 : mountedAt === '1a' ? 0 : target;
   const run = active && running;
-  const skip = reduced || !active;
+  const skip = still || !active;
 
   return (
     <div className={`sc-story__crowd${isSolution ? ' sc-story__crowd--solution' : ''}`}>
@@ -37,7 +37,7 @@ export default function CrowdScene({ scene, active, running, reduced }: CrowdSce
           walkIn={!isSolution && mountedAt === '1a'}
           appearDelayMs={isSolution ? 200 : undefined}
           run={run}
-          reduced={reduced}
+          still={still}
         />
       </div>
       <div className="sc-story__side">

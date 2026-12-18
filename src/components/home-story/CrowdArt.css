@@ -8,12 +8,7 @@
   overflow: visible;
 }
 
-/* Solid and outline shapes cross-fade; --delay comes from the person's turn */
-.sc-crowd__solid,
-.sc-crowd__outline {
-  transition: opacity 600ms var(--sc-ease);
-  transition-delay: var(--delay, 0ms);
-}
+/* Solid and outline shapes: the person's state picks which one shows */
 .sc-crowd__solid { fill: currentColor; opacity: 1; }
 .sc-crowd__outline {
   fill: none;
@@ -26,6 +21,22 @@
 .sc-crowd__outline * { vector-effect: non-scaling-stroke; }
 .sc-crowd__person.is-out .sc-crowd__solid { opacity: 0; }
 .sc-crowd__person.is-out .sc-crowd__outline { opacity: 1; }
+
+/* Turning over: the shapes cross-fade after the person's --delay.
+   Keyframes (not transitions) so a paused story freezes them too. */
+.sc-crowd__person.is-turning .sc-crowd__solid,
+.sc-crowd__person.is-turning .sc-crowd__outline {
+  animation-duration: var(--dur, 600ms);
+  animation-delay: var(--delay, 0ms);
+  animation-timing-function: var(--sc-ease);
+  animation-fill-mode: both;
+}
+.sc-crowd__person.is-turning.is-out .sc-crowd__solid,
+.sc-crowd__person.is-turning:not(.is-out) .sc-crowd__outline { animation-name: sc-crowd-hide; }
+.sc-crowd__person.is-turning.is-out .sc-crowd__outline,
+.sc-crowd__person.is-turning:not(.is-out) .sc-crowd__solid { animation-name: sc-crowd-show; }
+@keyframes sc-crowd-hide { from { opacity: 1; } }
+@keyframes sc-crowd-show { from { opacity: 0; } }
 
 /* Scene 1a walk-in: up from below the spot, with a small 3px bob on the way */
 .sc-crowd__walker {

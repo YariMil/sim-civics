@@ -14,7 +14,7 @@ interface AnimatedNumberProps {
   delayMs: number;
   durationMs?: number;
   run: boolean;    // count only while the scene is active and on screen
-  skip: boolean;   // show the final value right away (reduced motion, count: false, inactive)
+  skip: boolean;   // show the final value right away (still scene, count: false, inactive)
 }
 
 const NUMBER = /(\d+(?:\.\d+)?)/;

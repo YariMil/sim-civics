@@ -4,17 +4,17 @@ import type { Scene } from '../../data/homeStory';
 import { timing } from './timing';
 
 /*
-  The parts of the story that stay on screen across scenes: pill, title, rule,
-  playback controls and the four progress dots.
+  The parts of the story that stay on screen across scenes: pill, title, rule
+  and the labelled control bar (parts, Previous, Pause/Play, Next).
 */
 
-const PART_NAMES = ['participation', 'knowledge', 'knowledge builds participation', 'why Sim-Civics'];
+const PART_NAMES = ['Participation', 'Knowledge', 'Knowledge builds participation', 'Why Sim-Civics'];
 
 interface SceneChromeProps {
   scene: Scene;
   loop: number;
   allTitles: string[];
-  partStarts: number[];   // scene index each dot jumps to
+  partStarts: number[];   // scene index each part button jumps to
   userPaused: boolean;
   onTogglePause: () => void;
   onPrev: () => void;
@@ -39,30 +39,41 @@ export default function SceneChrome(props: SceneChromeProps) {
   );
 }
 
-/** Previous / pause-play / next buttons and the four part dots. */
+/*
+  Labelled control bar under the rule: the four parts on the left (the active
+  one is filled, so it doubles as the progress indicator) and Previous /
+  Pause-Play / Next on the right. Visible text labels make the controls
+  obvious; each aria-label starts with that visible text.
+*/
 function StoryControls({ scene, partStarts, userPaused, onTogglePause, onPrev, onNext, onGoTo }: SceneChromeProps) {
   return (
-    <div className="sc-story__controls">
-      <button type="button" className="sc-story__btn" onClick={onPrev} aria-label="Previous scene">
-        <ChevronLeft size={24} aria-hidden="true" />
-      </button>
-      <button type="button" className="sc-story__btn" onClick={onTogglePause} aria-label={userPaused ? 'Play story' : 'Pause story'}>
-        {userPaused ? <Play size={24} aria-hidden="true" /> : <Pause size={24} aria-hidden="true" />}
-      </button>
-      <button type="button" className="sc-story__btn" onClick={onNext} aria-label="Next scene">
-        <ChevronRight size={24} aria-hidden="true" />
-      </button>
-      <div className="sc-story__dots">
+    <div className="sc-story__bar">
+      <div className="sc-story__parts" role="group" aria-label="Story parts">
         {partStarts.map((start, i) => (
           <button
             key={start}
             type="button"
-            className="sc-story__dot"
+            className="sc-story__ctl sc-story__part"
             onClick={() => onGoTo(start)}
-            aria-label={`Go to part ${i + 1}, ${PART_NAMES[i]}`}
+            aria-label={`${PART_NAMES[i]}: go to part ${i + 1}`}
             aria-current={scene.part === i + 1 ? 'step' : undefined}
-          />
+          >
+            <span className="sc-story__part-num" aria-hidden="true">{i + 1}</span>
+            {PART_NAMES[i]}
+          </button>
         ))}
+      </div>
+      <div className="sc-story__nav">
+        <button type="button" className="sc-story__ctl" onClick={onPrev} aria-label="Previous scene">
+          <ChevronLeft size={18} aria-hidden="true" />Previous
+        </button>
+        <button type="button" className="sc-story__ctl" onClick={onTogglePause} aria-label={userPaused ? 'Play story' : 'Pause story'}>
+          {userPaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+          {userPaused ? 'Play' : 'Pause'}
+        </button>
+        <button type="button" className="sc-story__ctl sc-story__ctl--primary" onClick={onNext} aria-label="Next scene">
+          Next<ChevronRight size={18} aria-hidden="true" />
+        </button>
       </div>
     </div>
   );

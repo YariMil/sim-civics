@@ -7,30 +7,28 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
   when the story may move:
     • nothing happens until at least half of the section is on screen
       (or it fills half the viewport, for tall phone layouts);
-    • it pauses when scrolled away or when the tab is hidden, and resumes where
-      it stopped;
-    • hovering or focusing inside holds the timer; the pause button holds it
-      until the user presses play;
-    • prefers-reduced-motion starts the story paused.
+    • it freezes when scrolled away, when the tab is hidden, or when the user
+      presses Pause, and resumes exactly where it stopped;
+    • a scene the user steps to while paused shows its final state at once
+      (`still`), since nothing would play it;
+    • prefers-reduced-motion starts the story paused and always shows final states.
 */
 
 export interface StoryPlayer {
   index: number;          // position in SCENES
   loop: number;           // increments each time the story restarts
   entry: number;          // increments whenever a scene group must replay from its start
-  playing: boolean;       // the hold timer is counting down
-  running: boolean;       // started and on screen: CSS animations and count-ups may run
+  step: number;           // increments on every scene change
+  playing: boolean;       // the story is moving: hold timer, CSS animations and count-ups run
+  still: boolean;         // show the current scene in its final state (reduced motion, or stepped to while paused)
   userPaused: boolean;
   reducedMotion: boolean;
   setUserPaused: (v: boolean) => void;
-  setHold: (source: HoldSource, on: boolean) => void;
   goTo: (index: number) => void;
   next: () => void;
   prev: () => void;
   rootRef: RefObject<HTMLElement>;
 }
-
-export type HoldSource = 'hover' | 'focus';
 
 interface PlayerOptions {
   holdMs: number[];                    // hold time per scene
@@ -41,7 +39,8 @@ interface Position {
   index: number;
   loop: number;
   entry: number;
-  step: number;   // increments on every move; restarts the hold timer
+  step: number;     // increments on every move; restarts the hold timer
+  still: boolean;   // this scene was reached while paused
 }
 
 export function useStoryPlayer({ holdMs, groupOf }: PlayerOptions): StoryPlayer {
@@ -50,9 +49,12 @@ export function useStoryPlayer({ holdMs, groupOf }: PlayerOptions): StoryPlayer 
   const onScreen = useMostlyOnScreen(rootRef);
   const [started, setStarted] = useState(false);
   const [userPaused, setUserPaused] = useState(reducedMotion);
-  const [hold, setHoldState] = useState({ hover: false, focus: false });
-  const [pos, setPos] = useState<Position>({ index: 0, loop: 0, entry: 0, step: 0 });
+  const [pos, setPos] = useState<Position>({ index: 0, loop: 0, entry: 0, step: 0, still: false });
   const count = holdMs.length;
+
+  // Read inside setPos updaters, which must not depend on render-time values
+  const pausedRef = useRef(userPaused);
+  pausedRef.current = userPaused;
 
   useEffect(() => { if (onScreen) setStarted(true); }, [onScreen]);
   useEffect(() => { if (reducedMotion) setUserPaused(true); }, [reducedMotion]);
@@ -67,29 +69,25 @@ export function useStoryPlayer({ holdMs, groupOf }: PlayerOptions): StoryPlayer 
       loop: wraps ? p.loop + 1 : p.loop,
       entry: sameGroup ? p.entry : p.entry + 1,
       step: p.step + 1,
+      still: pausedRef.current,
     };
   }), [count, groupOf]);
 
   const next = useCallback(() => step(1), [step]);
   const prev = useCallback(() => step(-1), [step]);
 
-  // A dot jump always replays the target scene from its start.
+  // A part button always replays the target scene from its start.
   const goTo = useCallback((index: number) => setPos((p) => ({
-    index, loop: p.loop, entry: p.entry + 1, step: p.step + 1,
+    index, loop: p.loop, entry: p.entry + 1, step: p.step + 1, still: pausedRef.current,
   })), []);
 
-  const setHold = useCallback((source: HoldSource, on: boolean) => {
-    setHoldState((h) => (h[source] === on ? h : { ...h, [source]: on }));
-  }, []);
-
-  const running = started && onScreen;
-  const playing = running && !userPaused && !hold.hover && !hold.focus;
+  const playing = started && onScreen && !userPaused;
   useHoldTimer(playing, pos.step, holdMs[pos.index], next);
 
   return {
-    index: pos.index, loop: pos.loop, entry: pos.entry,
-    playing, running, userPaused, reducedMotion,
-    setUserPaused, setHold, goTo, next, prev, rootRef,
+    index: pos.index, loop: pos.loop, entry: pos.entry, step: pos.step,
+    playing, still: reducedMotion || pos.still, userPaused, reducedMotion,
+    setUserPaused, goTo, next, prev, rootRef,
   };
 }
 

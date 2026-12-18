@@ -18,9 +18,9 @@ interface StudySceneProps extends SceneBodyProps {
   scene: Scene;
 }
 
-export default function StudyScene({ scene, active, running, reduced }: StudySceneProps) {
+export default function StudyScene({ scene, active, running, still }: StudySceneProps) {
   const run = active && running;
-  const skip = reduced || !active;
+  const skip = still || !active;
   return (
     <div className="sc-study">
       <div className="sc-study__left">

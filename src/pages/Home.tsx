@@ -4,7 +4,9 @@ import './Home.css';
 
 /*
   Home page — recreated from the Figma "Full" page → "Home" frame (1440 × 2048).
-  Section 1 ("Home1") is the blue hero; section 2 ("Home2") is the white info section.
+  Section 1 ("Home1") is the blue hero. Below it, the animated story (HomeStory)
+  replaces the old "Participation Gap" block. Section 2 ("Home2") is the white
+  About section.
 
   The header and footer are rendered by App.tsx (SimCivicsTop / SimCivicsBottom),
   so they are intentionally not part of this file.
@@ -15,7 +17,6 @@ import './Home.css';
     • "Government Basics" card   → /resources (the learning modules)
     • "Sign Up!" button          → /sign-up (goes to /account if already signed in)
     • "Contact Us!" button       → /contact
-  The three "Source:" lines are real external links.
 
   Logo: /images/sim-civics-logo.png
 */
@@ -74,47 +75,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═════════ Home2 — white info section ═════════ */}
+      {/* Animated story: who is missing from local democracy, and how Sim-Civics helps */}
+      <HomeStory />
+
+      {/* ═════════ Home2 — white About section ═════════ */}
       <section className="sc-home__info">
         <div className="sc-home__info-inner">
-
-          {/* The Participation Gap */}
-          <div className="sc-home__heading sc-home__heading--gap">
-            <h2>The Participation Gap</h2>
-            <span className="sc-home__rule" aria-hidden="true" />
-          </div>
-
-          <p className="sc-home__gap-text">
-            Local governments invite public input, but unfamiliar procedures, fixed meeting times,
-            and limited information can make it difficult for residents to participate. Residents
-            may also find it hard to turn their ideas into concrete proposals and share them with
-            decision-makers. Sim-Civics helps bridge these gaps with accessible government
-            resources, council simulations, and digital tools to develop and share
-            proposals—making civic participation easier to understand and pursue beyond formal
-            meetings.
-          </p>
-
-          <div className="sc-home__stat sc-home__stat--1">
-            <p className="sc-home__stat-num">13%</p>
-            <p className="sc-home__stat-desc">
-              of U.S. adults attended a local government meeting in the previous 12 months in a 2025
-              survey
-            </p>
-          </div>
-          <div className="sc-home__stat sc-home__stat--2">
-            <p className="sc-home__stat-num">40.4%</p>
-            <p className="sc-home__stat-desc">
-              of respondents to an LA County survey question identified length or complexity as a
-              barrier to understanding or accessing public budget presentations.
-            </p>
-          </div>
-          <div className="sc-home__stat sc-home__stat--3">
-            <p className="sc-home__stat-num">56%</p>
-            <p className="sc-home__stat-desc">
-              of surveyed California cities reported that remote public comment increased
-              participation in city council meetings.
-            </p>
-          </div>
 
           {/* About Sim-Civics */}
           <div className="sc-home__heading sc-home__heading--about">
@@ -144,46 +110,8 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className="sc-home__sources">
-            <p>
-              Source:{' '}
-              <a
-                href="https://www.pewresearch.org/journalism/2026/07/16/how-americans-are-engaged-with-news-politics-religion-and-civic-life/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                How Americans Are Engaged With News, Politics, Religion and Civic Life
-              </a>
-              , Pew Research Center (2026).
-            </p>
-            <p>
-              Source:{' '}
-              <a
-                href="https://file.lacounty.gov/SDSInter/bos/supdocs/211493.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Public Budget Survey Results
-              </a>
-              , Los Angeles County Governance Reform Task Force (2025).
-            </p>
-            <p>
-              Source:{' '}
-              <a
-                href="https://www.commoncause.org/california/wp-content/uploads/2024/01/CA-Remote-Accessv2.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Opening California’s Democracy
-              </a>
-              , California Common Cause (2024).
-            </p>
-          </div>
-
         </div>
       </section>
-
-      <HomeStory />
     </main>
   );
 }

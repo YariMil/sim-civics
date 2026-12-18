@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { SCENES, type Scene, type SceneId, type Theme } from '../../data/homeStory';
 import CrowdScene from './CrowdScene';
 import GapChartScene from './GapChartScene';
@@ -11,8 +11,9 @@ import '../../styles/sim-civics-tokens.css';
 import './HomeStory.css';
 
 /*
-  Animated Home story: a looping, four-part, seven-scene section at the bottom
-  of the Home page (problem → solution). See the build brief for the full spec.
+  Animated Home story: a looping, four-part, seven-scene section on the Home
+  page, right under the hero, in place of the old "Participation Gap" block
+  (problem → solution). See the build brief for the full spec.
 
   Layout: every scene "slot" sits in the same CSS grid cell, so the section is
   as tall as its tallest scene and never jumps when scenes change. Inactive
@@ -46,6 +47,7 @@ export default function HomeStory() {
   const scene = SCENES[player.index];
   const slots = useSlotMemory(slotOf(scene.id), player.index, `${player.loop}-${player.entry}`);
   const handlers = useStageHandlers(player);
+  useFinishWhenStill(player.rootRef, player.step, player.still);
 
   return (
     <section
@@ -56,7 +58,7 @@ export default function HomeStory() {
       aria-label="Why local participation matters, an animated story"
       data-scene={scene.id}
       data-theme={scene.theme}
-      data-running={player.running || player.reducedMotion ? 'true' : 'false'}
+      data-running={player.playing ? 'true' : 'false'}
       {...handlers}
     >
       <div className="sc-story__inner">
@@ -82,8 +84,8 @@ export default function HomeStory() {
                   key={memory.key}
                   scene={slotScene}
                   active={active}
-                  running={player.running}
-                  reduced={player.reducedMotion}
+                  running={player.playing}
+                  still={player.still}
                 />
               </SceneSlot>
             );
@@ -114,24 +116,37 @@ function useSlotMemory(activeSlot: SlotId, index: number, entryKey: string): Rec
 }
 
 /*
-  Keyboard and pointer behaviour for the whole section: Left/Right arrows step
-  scenes while focus is inside; hovering or focusing inside holds the timer.
+  Keyboard behaviour for the whole section: Left/Right arrows step scenes while
+  focus is inside. When keyboard focus first moves into the section, the story
+  pauses (shown on the Play/Pause button), so it does not change under a
+  keyboard user; pressing Play resumes it. Mouse clicks do not trigger this:
+  they do not produce :focus-visible.
 */
 function useStageHandlers(player: ReturnType<typeof useStoryPlayer>) {
-  const { prev, next, setHold } = player;
+  const { prev, next, setUserPaused } = player;
   return {
     onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
       if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
     },
-    onFocus: () => setHold('focus', true),
-    onBlur: (e: FocusEvent<HTMLElement>) => {
-      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHold('focus', false);
+    onFocus: (e: FocusEvent<HTMLElement>) => {
+      const cameFromOutside = !e.currentTarget.contains(e.relatedTarget as Node | null);
+      if (cameFromOutside && e.target.matches(':focus-visible')) setUserPaused(true);
     },
-    onMouseEnter: () => setHold('hover', true),
-    onMouseLeave: () => setHold('hover', false),
   };
+}
+
+/*
+  When a scene is reached while paused (or with reduced motion), nothing will
+  play its entrance, so jump every CSS animation in the section to its end
+  state. Done in a layout effect, before the browser paints the new scene.
+*/
+function useFinishWhenStill(rootRef: RefObject<HTMLElement>, step: number, still: boolean) {
+  useLayoutEffect(() => {
+    if (!still || !rootRef.current) return;
+    rootRef.current.getAnimations({ subtree: true }).forEach((animation) => animation.finish());
+  }, [rootRef, step, still]);
 }
 
 interface SceneSlotProps {

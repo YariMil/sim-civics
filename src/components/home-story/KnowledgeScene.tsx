@@ -16,9 +16,9 @@ interface KnowledgeSceneProps extends SceneBodyProps {
   scene: Scene;
 }
 
-export default function KnowledgeScene({ scene, active, running, reduced }: KnowledgeSceneProps) {
+export default function KnowledgeScene({ scene, active, running, still }: KnowledgeSceneProps) {
   const run = active && running;
-  const skip = reduced || !active;
+  const skip = still || !active;
   const { left, right, total, legend } = KNOWLEDGE_GRIDS;
   return (
     <div className="sc-know">

@@ -21,7 +21,7 @@ interface GapChartSceneProps extends SceneBodyProps {
 const TRACK_POINTS = 55;
 const pct = (points: number) => `${(points / TRACK_POINTS) * 100}%`;
 
-export default function GapChartScene({ scene, active, running, reduced }: GapChartSceneProps) {
+export default function GapChartScene({ scene, active, running, still }: GapChartSceneProps) {
   return (
     <div className="sc-gap">
       <div className="sc-gap__chart">
@@ -42,7 +42,7 @@ export default function GapChartScene({ scene, active, running, reduced }: GapCh
           delays={scene.stats.map((_, j) => 900 + 220 * j)}
           className="sc-story__stats--chart"
           run={active && running}
-          skip={reduced || !active}
+          skip={still || !active}
         />
         {scene.caption && (
           <div className="sc-story-a sc-story-a--fade" style={timing(2200, 500)}>

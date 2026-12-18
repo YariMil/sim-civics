@@ -20,8 +20,8 @@ export function timing(delayMs: number, durationMs?: number, risePx?: number): S
 export interface SceneBodyProps {
   /** This scene's slot is the one on screen. */
   active: boolean;
-  /** Section has started and is on screen, so count-ups and crowd changes may run. */
+  /** The story is moving (started, on screen, not paused): count-ups and crowd changes may run. */
   running: boolean;
-  /** User prefers reduced motion: show final states, no count-ups. */
-  reduced: boolean;
+  /** Show final states with no count-ups: reduced motion, or the scene was reached while paused. */
+  still: boolean;
 }

@@ -47,12 +47,12 @@ interface CrowdArtProps {
   initialMissing: number;   // outlines on first paint
   walkIn: boolean;          // scene 1a: people walk up from below
   appearDelayMs?: number;   // scene 3: crowd fades in place at this time
-  run: boolean;             // scene is on screen; outline changes may start
-  reduced: boolean;
+  run: boolean;             // story is moving; outline changes may start
+  still: boolean;           // show the final state at once (reduced motion / reached while paused)
 }
 
-export default function CrowdArt({ missing, initialMissing, walkIn, appearDelayMs, run, reduced }: CrowdArtProps) {
-  const change = useMissingChange(missing, reduced ? missing : initialMissing, run);
+export default function CrowdArt({ missing, initialMissing, walkIn, appearDelayMs, run, still }: CrowdArtProps) {
+  const change = useMissingChange(missing, initialMissing, run, still);
   const crowdClass = appearDelayMs === undefined ? 'sc-crowd__people' : 'sc-crowd__people sc-story-a sc-story-a--fade';
 
   return (
@@ -63,7 +63,7 @@ export default function CrowdArt({ missing, initialMissing, walkIn, appearDelayM
       </g>
       <g className={crowdClass} style={appearDelayMs === undefined ? undefined : timing(appearDelayMs, 500)}>
         {PEOPLE.map((spot, index) => (
-          <Person key={index} spot={spot} index={index} walkIn={walkIn} out={spot.rank < change.to} delayMs={outlineDelay(spot.rank, change.from, change.to)} />
+          <Person key={index} spot={spot} index={index} walkIn={walkIn} out={spot.rank < change.to} turnDelayMs={turnDelay(spot.rank, change.from, change.to)} />
         ))}
       </g>
     </svg>
@@ -76,34 +76,41 @@ interface MissingChange {
 }
 
 /*
-  Tracks the last change in the number of outlines so each person knows its
-  turn-over delay. The first change waits for `run` and two animation frames,
-  so the starting state paints before the transition begins.
+  Tracks the last change in the number of outlines so each person knows
+  whether, and when, to turn over. A change waits for `run` and two animation
+  frames, so the starting state paints before the turn-over begins. When
+  `still`, it jumps straight to `missing` with nothing turning, and stores
+  that, so a later scene continues from the right number.
 */
-function useMissingChange(missing: number, initial: number, run: boolean): MissingChange {
-  const [change, setChange] = useState<MissingChange>({ from: initial, to: initial });
+function useMissingChange(missing: number, initial: number, run: boolean, still: boolean): MissingChange {
+  const [change, setChange] = useState<MissingChange>(() => (still ? { from: missing, to: missing } : { from: initial, to: initial }));
 
   useEffect(() => {
+    if (still) {
+      if (change.from !== missing || change.to !== missing) setChange({ from: missing, to: missing });
+      return undefined;
+    }
     if (!run || change.to === missing) return undefined;
     let inner = 0;
     const outer = requestAnimationFrame(() => {
       inner = requestAnimationFrame(() => setChange((c) => ({ from: c.to, to: missing })));
     });
     return () => { cancelAnimationFrame(outer); cancelAnimationFrame(inner); };
-  }, [run, missing, change.to]);
+  }, [run, still, missing, change.from, change.to]);
 
-  return change;
+  return still ? { from: missing, to: missing } : change;
 }
 
 /*
-  Turn-over delay (ms) for the person at `rank` when outlines go from → to.
-  Growing (1a/1b/1c): 1a starts at 2800ms, later scenes at 200ms, then 90ms per
-  person. Shrinking (scene 3 fill-in): last-outlined person first, from 900ms.
+  Turn-over delay (ms) for the person at `rank` when outlines go from → to, or
+  null if this person does not change. Growing (1a/1b/1c): 1a starts at 2800ms,
+  later scenes at 200ms, then 90ms per person. Shrinking (scene 3 fill-in):
+  last-outlined person first, from 900ms.
 */
-function outlineDelay(rank: number, from: number, to: number): number {
+function turnDelay(rank: number, from: number, to: number): number | null {
   if (to > from && rank >= from && rank < to) return (from === 0 ? 2800 : 200) + 90 * (rank - from);
   if (to < from && rank >= to && rank < from) return 900 + 90 * (from - 1 - rank);
-  return 0;
+  return null;
 }
 
 interface PersonProps {
@@ -111,18 +118,25 @@ interface PersonProps {
   index: number;
   walkIn: boolean;
   out: boolean;
-  delayMs: number;
+  turnDelayMs: number | null;   // null: no turn-over in this change, just show the state
 }
 
-/** One person: positioned group → walking group → solid and outline shapes. */
-function Person({ spot, index, walkIn, out, delayMs }: PersonProps) {
+/*
+  One person: positioned group → walking group → solid and outline shapes.
+  The turn-over is a keyframe animation (not a transition) so Pause can
+  freeze it mid-way like everything else.
+*/
+function Person({ spot, index, walkIn, out, turnDelayMs }: PersonProps) {
   const walkStyle: StoryStyle | undefined = walkIn
     ? { ...timing(400 + 60 * index, 1100), '--walk-from': `${spot.walkFrom}px` }
     : undefined;
   return (
     <g transform={`translate(${spot.x} ${spot.y}) scale(${spot.scale})`}>
       <g className={walkIn ? 'sc-crowd__walker' : undefined} style={walkStyle}>
-        <g className={`sc-crowd__person${out ? ' is-out' : ''}`} style={timing(delayMs)}>
+        <g
+          className={`sc-crowd__person${out ? ' is-out' : ''}${turnDelayMs === null ? '' : ' is-turning'}`}
+          style={turnDelayMs === null ? undefined : timing(turnDelayMs, 600)}
+        >
           <g className="sc-crowd__solid"><PersonShape /></g>
           <g className="sc-crowd__outline"><PersonShape /></g>
         </g>
