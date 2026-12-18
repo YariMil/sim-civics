@@ -1,0 +1,410 @@
+/* ═══════════════════════════════════════════════════════════
+   Animated Home story (HomeStory.tsx and its shared pieces).
+   Figma "Full" → "Home - Animated Visual (storyboard)", 1440 × 680 frames.
+
+   Same pattern as Home.css: at 1300px and wider, children are absolutely
+   positioned at Figma coordinates inside a 1238 × 680 box (Figma x = box x + 95).
+   Below 1300px everything flows in one column. Classes use the sc-story__ prefix.
+   ═══════════════════════════════════════════════════════════ */
+
+.sc-story {
+  --sc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sc-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Darker coral for coral text 18px and smaller: white on #e55050 is only ~3.75:1 */
+  --sc-red-text: #c43d3d;
+
+  /* Theme colours for the chrome (blue scenes) */
+  --story-accent: #fff;
+  --story-rule: rgba(255, 255, 255, 0.35);
+  --story-focus: #fff;
+
+  overflow: hidden;
+  background-color: var(--sc-blue);
+  color: #fff;
+  font-family: var(--sc-font-body);
+  transition: background-color 600ms var(--sc-ease);
+}
+.sc-story[data-theme='white'] {
+  --story-accent: var(--sc-red);
+  --story-rule: var(--sc-red);
+  --story-focus: var(--sc-blue);
+  background-color: #fff;
+}
+
+/* Same left edge as the Home info section above */
+.sc-story__inner {
+  position: relative;
+  box-sizing: border-box;
+  width: 1238px;
+  height: 744px;   /* 680 Figma frame + 64px for the control bar */
+  margin-left: max(calc((100vw - 1440px) / 2 + 95px), min(95px, calc((100vw - 1238px) / 2)));
+}
+
+/* ───────── Chrome: pill, title, rule, control bar ───────── */
+
+.sc-story__pill {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: 29px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: var(--sc-red-text);
+  color: #fff;
+  font: 600 12px/29px var(--sc-font-body);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sc-story__title {
+  position: absolute;
+  top: 76px;
+  left: 0;
+  z-index: 1;
+  max-width: 900px;
+  margin: 0;
+  font: 700 40px/48px var(--sc-font-display);
+  letter-spacing: -0.8px;
+  color: var(--story-accent);
+  transition: color 600ms var(--sc-ease);
+}
+
+.sc-story__rule {
+  position: absolute;
+  top: 136px;
+  left: 0;
+  z-index: 1;
+  display: block;
+  width: 1238px;
+  height: 1px;
+  background: var(--story-rule);
+  transition: background-color 600ms var(--sc-ease);
+}
+
+/* Cross-fading text: current, outgoing and invisible sizers share one grid cell */
+.sc-story__xfade { display: inline-grid; }
+.sc-story__xfade > * { grid-area: 1 / 1; }
+.sc-story__xfade-sizer { visibility: hidden; }
+.sc-story__xfade-out { animation: sc-story-out 350ms var(--sc-ease) both; }
+
+/* Labelled control bar under the rule (y = 150): parts left, Previous / Pause / Next right.
+   Scene content sits BAR_SPACE (64px) lower than in the Figma frames to make room. */
+.sc-story__bar {
+  position: absolute;
+  top: 150px;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  width: 1238px;
+}
+.sc-story__parts,
+.sc-story__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* One button style for parts and nav: outlined, filled when active or primary.
+   On blue scenes: white outline / white fill with blue text. On white scenes: blue. */
+.sc-story__ctl {
+  --ctl-fg: #fff;
+  --ctl-on-fill: var(--sc-blue);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--ctl-fg);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ctl-fg);
+  font: 600 15px/1 var(--sc-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 200ms var(--sc-ease), color 200ms var(--sc-ease), border-color 600ms var(--sc-ease);
+}
+.sc-story[data-theme='white'] .sc-story__ctl {
+  --ctl-fg: var(--sc-blue);
+  --ctl-on-fill: #fff;
+}
+.sc-story__ctl:hover { background: rgba(255, 255, 255, 0.16); }
+.sc-story[data-theme='white'] .sc-story__ctl:hover { background: rgba(0, 74, 173, 0.08); }
+.sc-story__ctl--primary,
+.sc-story__part[aria-current='step'],
+.sc-story__ctl--primary:hover,
+.sc-story[data-theme='white'] .sc-story__ctl--primary:hover,
+.sc-story[data-theme='white'] .sc-story__part[aria-current='step'] {
+  background: var(--ctl-fg);
+  color: var(--ctl-on-fill);
+}
+.sc-story__part-num {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ctl-fg);
+  color: var(--ctl-on-fill);
+  font-size: 12px;
+}
+/* Active part: the colours swap, so the disc stays visible on the filled button */
+.sc-story__part[aria-current='step'] .sc-story__part-num {
+  background: var(--ctl-on-fill);
+  color: var(--ctl-fg);
+}
+
+.sc-story button:focus-visible {
+  outline: 2px solid var(--story-focus);
+  outline-offset: 3px;
+}
+
+/* ───────── Scene slots: all stacked in one grid cell ───────── */
+
+.sc-story__slots {
+  position: absolute;
+  inset: 64px 0 0;   /* scene coordinates stay as in Figma, just 64px lower */
+  display: grid;
+}
+.sc-story__slot {
+  position: relative;
+  grid-area: 1 / 1;
+  min-width: 0;
+  color: #fff;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 350ms var(--sc-ease), visibility 0s linear 350ms;
+}
+.sc-story__slot[data-theme='white'] { color: var(--sc-text); }
+.sc-story__slot.is-active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 200ms var(--sc-ease);
+}
+
+/* Footnotes: bottom-anchored, so more lines grow upward */
+.sc-story__footnotes {
+  position: absolute;
+  left: 0;
+  bottom: 26px;
+  width: 1238px;
+  font: 300 12px/17px var(--sc-font-body);
+  color: rgba(255, 255, 255, 0.9);
+}
+.sc-story__slot[data-theme='white'] .sc-story__footnotes { color: var(--sc-text); }
+.sc-story__footnotes p { margin: 0; }
+
+/* ───────── Stat rows (StatRows.tsx); each scene sets its own sizes ───────── */
+
+.sc-story__stats {
+  display: grid;
+  row-gap: var(--row-gap, 20px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sc-story__stat { transition: opacity 400ms var(--sc-ease); }
+.sc-story__stat.is-dimmed { opacity: 0.6; }
+.sc-story__stat-in {
+  display: grid;
+  grid-template-columns: var(--num-w, 170px) minmax(0, 1fr);
+  column-gap: var(--num-gap, 20px);
+  align-items: start;
+}
+.sc-story__stat-num {
+  margin: 0;
+  font: 700 var(--num-size, 56px)/1.1 var(--sc-font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sc-story__slot[data-theme='white'] .sc-story__stat-num { color: var(--sc-blue); }
+.sc-story__stat-desc {
+  margin: 0;
+  padding-top: var(--desc-pad, 0px);
+  font: 400 var(--desc-size, 15px)/var(--desc-lh, 22px) var(--sc-font-body);
+}
+.sc-story__arrow { display: inline-block; margin-right: 0.12em; }
+
+/* 1a–1c: column at x = 660, centred on y = 350 */
+.sc-story__stats--crowd { --row-gap: 26px; --num-w: 170px; --num-size: 56px; --desc-pad: 8px; }
+/* Scene 3 */
+.sc-story__stats--solution { --num-w: 230px; --num-size: 44px; --desc-pad: 4px; }
+/* Scene 1d */
+.sc-story__stats--chart { --num-w: 235px; --num-size: 38px; --desc-pad: 2px; }
+/* Scene 2 strip at (0, 470): three columns 36px apart */
+.sc-story__stats--strip {
+  --num-gap: 16px; --num-w: 92px; --num-size: 40px; --desc-size: 14px; --desc-lh: 20px; --desc-pad: 4px;
+  position: absolute;
+  top: 470px;
+  left: 0;
+  width: 1238px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 36px;
+}
+.sc-story__stats--strip > li:nth-child(3) { --num-w: 150px; }
+/* Scene 4 finding row */
+.sc-story__stats--finding { --num-w: 190px; --num-size: 36px; --desc-pad: 2px; margin-top: 8px; }
+/* Scene 4 mini stats: three 183px columns, number above description */
+.sc-story__stats--minis {
+  --num-size: 30px; --desc-size: 12px; --desc-lh: 17px;
+  grid-template-columns: repeat(3, 183px);
+  column-gap: 12px;
+  margin-top: 8px;
+}
+.sc-story__stats--minis .sc-story__stat-in { grid-template-columns: minmax(0, 1fr); }
+
+.sc-story__divider {
+  height: 1px;
+  margin: 22px 0 0;
+  border: 0;
+  background: rgba(255, 255, 255, 0.3);
+}
+.sc-story__caption {
+  margin: 22px 0 0;
+  font: 400 15px/22px var(--sc-font-body);
+}
+
+/* ───────── Crowd scenes (CrowdScene.tsx): 1a–1c and 3 ───────── */
+
+.sc-story__art {
+  position: absolute;
+  top: 150px;
+  left: 0;
+  width: 605px;
+}
+.sc-story__crowd .sc-story__side {
+  position: absolute;
+  top: 350px;
+  left: 660px;
+  width: 573px;
+  transform: translateY(-50%);
+}
+.sc-story__crowd--solution .sc-story__side {
+  top: 164px;
+  left: 637px;
+  transform: none;
+}
+
+/* Visually hidden, still read by screen readers */
+.sc-story__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
+/* ───────── Entrance animations ─────────
+   Each element sets --delay (and maybe --dur, --rise) inline. Keyframes run
+   on mount, so re-keying a scene replays it. All are finite. Only transform
+   and opacity move. */
+
+.sc-story-a {
+  animation-duration: var(--dur, 500ms);
+  animation-delay: var(--delay, 0ms);
+  animation-timing-function: var(--sc-ease-out);
+  animation-fill-mode: both;
+}
+.sc-story-a--fade { animation-name: sc-story-fade; }
+.sc-story-a--up   { animation-name: sc-story-up; }
+.sc-story-a--pop  { animation-name: sc-story-pop; }
+.sc-story-a--grow { animation-name: sc-story-grow; }
+.sc-story-a--week { animation-name: sc-story-week; animation-timing-function: var(--sc-ease); }
+
+@keyframes sc-story-fade { from { opacity: 0; } }
+@keyframes sc-story-up   { from { opacity: 0; transform: translateY(var(--rise, 10px)); } }
+@keyframes sc-story-pop  { from { opacity: 0; transform: scale(0.6); } }
+@keyframes sc-story-grow { from { transform: scaleX(0); } }
+@keyframes sc-story-week { from { opacity: 0.25; } }
+@keyframes sc-story-out  { to   { opacity: 0; } }
+
+/* Before the section is half on screen, and while it is scrolled away, freeze
+   every keyframe where it is; it resumes when the section comes back. */
+.sc-story[data-running='false'] *,
+.sc-story[data-running='false'] *::before {
+  animation-play-state: paused !important;
+}
+
+/* Reduced motion: no transitions or keyframes; everything shows its final state */
+@media (prefers-reduced-motion: reduce) {
+  .sc-story,
+  .sc-story *,
+  .sc-story *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+  .sc-story__xfade-out { display: none; }
+}
+
+/* ═════════ One column below 1300px ═════════ */
+
+@media (max-width: 1299px) {
+  .sc-story__inner {
+    width: auto;
+    height: auto;
+    max-width: 1238px;
+    margin: 0 auto;
+    padding: 40px 24px 32px;
+  }
+
+  .sc-story__pill,
+  .sc-story__title,
+  .sc-story__rule,
+  .sc-story__bar,
+  .sc-story__slots,
+  .sc-story__art,
+  .sc-story__crowd .sc-story__side,
+  .sc-story__stats--strip,
+  .sc-story__footnotes { position: static; }
+
+  .sc-story__title { margin-top: 14px; font-size: 32px; line-height: 40px; }
+  .sc-story__rule { width: auto; margin-top: 16px; }
+  .sc-story__bar { width: auto; margin-top: 16px; }
+
+  .sc-story__slots { margin-top: 24px; }
+  .sc-story__art { width: 100%; max-width: 605px; }
+  .sc-story__crowd .sc-story__side,
+  .sc-story__crowd--solution .sc-story__side {
+    width: auto;
+    max-width: 605px;
+    margin-top: 24px;
+    transform: none;
+  }
+  .sc-story__stats--strip { width: auto; margin-top: 32px; }
+  .sc-story__footnotes { width: auto; margin-top: 28px; }
+}
+
+@media (max-width: 899px) {
+  .sc-story__pill {
+    height: auto;
+    padding: 6px 14px;
+    line-height: 16px;
+    white-space: normal;
+  }
+  .sc-story__title { font-size: 28px; line-height: 34px; }
+
+  .sc-story__stats--crowd { --num-size: 44px; }
+  .sc-story__stats--solution { --num-size: 38px; }
+  .sc-story__stats--strip { --num-size: 34px; grid-template-columns: minmax(0, 1fr); row-gap: 20px; }
+  .sc-story__stats--chart { --num-size: 32px; }
+  .sc-story__stats--minis { grid-template-columns: minmax(0, 1fr); row-gap: 16px; }
+
+  /* Stat rows stack: number above description */
+  .sc-story__stat-in { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+  .sc-story__stat-desc { padding-top: 0; }
+}

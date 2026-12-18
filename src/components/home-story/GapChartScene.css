@@ -1,0 +1,99 @@
+/* Scene 1d — who is missing (GapChartScene.tsx). Coordinates are inside the 1238 × 680 box. */
+
+.sc-gap__chart {
+  position: absolute;
+  top: 150px;
+  left: 0;
+  width: 605px;
+}
+
+.sc-gap__heading {
+  margin: 6px 0 0;
+  font: 600 16px/20px var(--sc-font-body);
+}
+
+/* Rows at y = 56 + 62·i inside the chart, 30px tall */
+.sc-gap__rows {
+  display: grid;
+  row-gap: 32px;
+  margin-top: 30px;
+}
+.sc-gap__row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  align-items: center;
+  height: 30px;
+}
+.sc-gap__label { font: 400 15px/22px var(--sc-font-body); }
+
+/* The bar area is the track minus 80px kept free for the value text: 385px = 55 points at 1440 */
+.sc-gap__track {
+  position: relative;
+  height: 30px;
+  width: calc(100% - 80px);
+}
+.sc-gap__outline,
+.sc-gap__bar,
+.sc-gap__extra {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 30px;
+}
+/* Dashed outline (dash 5, gap 4, 1.5px, drawn inside) made from four repeating gradients */
+.sc-gap__outline,
+.sc-gap__swatch--outline {
+  background:
+    linear-gradient(90deg, #fff 5px, transparent 0) top left / 9px 1.5px repeat-x,
+    linear-gradient(90deg, #fff 5px, transparent 0) bottom left / 9px 1.5px repeat-x,
+    linear-gradient(#fff 5px, transparent 0) top left / 1.5px 9px repeat-y,
+    linear-gradient(#fff 5px, transparent 0) top right / 1.5px 9px repeat-y;
+}
+.sc-gap__bar { background: #fff; }
+.sc-gap__extra { background: var(--sc-red); }
+.sc-gap__bar,
+.sc-gap__extra { transform-origin: left center; }
+
+.sc-gap__value {
+  position: absolute;
+  top: 0;
+  font: 400 14px/30px var(--sc-font-body);
+  white-space: nowrap;
+}
+
+/* Legend at y = 322: dashed item on its own line, then white and coral */
+.sc-gap__legend {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 34px;
+  row-gap: 8px;
+  margin: 50px 0 0 140px;
+  padding: 0;
+  list-style: none;
+  font: 400 13px/16px var(--sc-font-body);
+  color: rgba(255, 255, 255, 0.9);
+}
+.sc-gap__legend-item { display: flex; align-items: center; gap: 8px; }
+.sc-gap__legend-item--wide { flex-basis: 100%; }
+.sc-gap__swatch { flex: 0 0 auto; width: 22px; height: 12px; }
+.sc-gap__swatch--bar { background: #fff; }
+.sc-gap__swatch--extra { background: var(--sc-red); }
+
+.sc-gap__side {
+  position: absolute;
+  top: 156px;
+  left: 660px;
+  width: 573px;
+}
+
+/* ═════════ One column below 1300px ═════════ */
+@media (max-width: 1299px) {
+  .sc-gap__chart,
+  .sc-gap__side { position: static; width: auto; max-width: 605px; }
+  .sc-gap__side { margin-top: 32px; }
+}
+
+@media (max-width: 899px) {
+  .sc-gap__row { grid-template-columns: 96px minmax(0, 1fr); }
+  .sc-gap__legend { margin-left: 0; }
+}
